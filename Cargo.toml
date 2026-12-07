@@ -16,7 +16,7 @@ authors = ["Hadi Cahyadi <cumulus13@gmail.com>"]
 
 [dependencies]
 gntp = "0.1.11"
-sysinfo = "0.29"
+sysinfo = "0.40"
 chrono = "0.4"
 configparser = "3.0"
 termcolor = "1.4"
