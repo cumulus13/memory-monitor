@@ -46,7 +46,7 @@
 
 **`linker`/`cc` not found while building.** Install a C toolchain (`build-essential`, Xcode command line tools, or MSVC Build Tools) — the bundled SQLite needs one.
 
-**`rustc 1.xx is not supported`.** Update Rust to 1.85 or newer (`rustup update`).
+**`rustc 1.xx is not supported`.** Update Rust to 1.89 or newer (`rustup update`).
 
 ## Reporting a bug
 

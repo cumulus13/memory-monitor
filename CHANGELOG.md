@@ -4,7 +4,17 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
-## [0.1.6]
+## [0.2.2]
+
+### Fixed
+- Doc test in `src/lib.rs` did not compile (`monitor` was not `mut`), which failed `cargo test` — and therefore every CI and release job — on all platforms.
+- Security: updated dependencies flagged by `cargo audit` (`serde_json`, `crossbeam-epoch`, bundled SQLite via `rusqlite` 0.43, `anyhow`, `rustix`).
+
+### Changed
+- Minimum supported Rust version is now **1.89** (required by `rusqlite` 0.43 and `uuid`).
+- Removed the redundant `homepage` key from `Cargo.toml`.
+
+## [0.2.0]
 
 ### Added
 - **Web management dashboard**: login, live view (server-sent events), history, statistics, events, top processes, settings, account; light/dark theme; no external assets.
@@ -38,5 +48,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ## [0.1.0] – [0.1.3]
 - Initial releases: memory monitoring, threshold-based cleanup with an external tool, Growl/GNTP notifications, colour terminal output.
 
-[Unreleased]: https://github.com/cumulus13/memory-monitor/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/cumulus13/memory-monitor/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/cumulus13/memory-monitor/releases/tag/v0.2.2
+[0.2.1]: https://github.com/cumulus13/memory-monitor/releases/tag/v0.2.1
 [0.2.0]: https://github.com/cumulus13/memory-monitor/releases/tag/v0.2.0

@@ -57,7 +57,7 @@ cargo build --release --locked
 
 | | |
 |---|---|
-| Rust | **1.85 or newer** (checked in CI) |
+| Rust | **1.89 or newer** (checked in CI) |
 | C compiler | needed once, to build the bundled SQLite (`gcc`/`clang` on Linux/macOS, MSVC Build Tools on Windows) |
 | Runtime | no external dependencies; Growl is optional |
 

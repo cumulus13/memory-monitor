@@ -15,7 +15,7 @@ git clone https://github.com/<you>/memory-monitor && cd memory-monitor
 cargo test --all-targets
 ```
 
-Requires Rust 1.85+ and a C compiler. More in [docs/development.md](docs/development.md).
+Requires Rust 1.89+ and a C compiler. More in [docs/development.md](docs/development.md).
 
 ## Before you open a pull request
 

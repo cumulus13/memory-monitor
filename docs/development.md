@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-Rust 1.85+ (stable recommended), a C compiler, and — for the web UI sanity check — Node.js (any recent version).
+Rust 1.89+ (stable recommended), a C compiler, and — for the web UI sanity check — Node.js (any recent version).
 
 ```bash
 git clone https://github.com/cumulus13/memory-monitor && cd memory-monitor
@@ -47,7 +47,7 @@ scripts/        Release helper scripts
 
 | Workflow | Triggers | Does |
 |----------|----------|------|
-| `ci.yml` | push, PR | rustfmt, clippy (`-D warnings`), rustdoc (`-D warnings`), web UI sanity, tests on **Linux x64/arm64, Windows, macOS arm64 and macOS Intel**, MSRV 1.85 check |
+| `ci.yml` | push, PR | rustfmt, clippy (`-D warnings`), rustdoc (`-D warnings`), web UI sanity, tests on **Linux x64/arm64, Windows, macOS arm64 and macOS Intel**, MSRV 1.89 check |
 | `security.yml` | weekly, `Cargo.*` changes | `cargo audit` |
 | `release.yml` | tag `vX.Y.Z`, manual | builds release archives for five targets, publishes a GitHub release, optionally publishes to crates.io |
 | Dependabot | weekly | updates Actions and Cargo dependencies (grouped) |

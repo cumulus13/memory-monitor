@@ -1,16 +1,15 @@
 [package]
 name = "memory-monitor"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 description = "A memory monitor and auto-cleaner with smooth TUI, Growl/GNTP notifications and a web management dashboard"
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/cumulus13/memory-monitor"
-homepage = "https://github.com/cumulus13/memory-monitor"
 documentation = "https://docs.rs/memory-monitor"
 keywords = ["memory", "monitor", "growl", "gntp", "dashboard"]
 categories = ["command-line-utilities", "os"]
-rust-version = "1.85"
+rust-version = "1.89"
 exclude = [".github/", "CleanMem.exe", "contrib/", "docs/", "scripts/", "*.db"]
 authors = ["Hadi Cahyadi <cumulus13@gmail.com>"]
 
@@ -27,7 +26,7 @@ serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
 tokio-stream = "0.1"
 axum = "0.7"
-rusqlite = { version = "0.31", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 argon2 = "0.5"
 rand = "0.8"
 

@@ -3,7 +3,7 @@
 [![Crates.io](https://img.shields.io/crates/v/memory-monitor.svg)](https://crates.io/crates/memory-monitor)
 [![Documentation](https://docs.rs/memory-monitor/badge.svg)](https://docs.rs/memory-monitor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Rust](https://img.shields.io/badge/rust-1.85%2B-blue.svg)](https://www.rust-lang.org/)
+[![Rust](https://img.shields.io/badge/rust-1.89%2B-blue.svg)](https://www.rust-lang.org/)
 [![CI](https://github.com/cumulus13/memory-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/cumulus13/memory-monitor/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cumulus13/memory-monitor)](https://github.com/cumulus13/memory-monitor/releases)
 

@@ -14,7 +14,7 @@
 //! ```no_run
 //! use memory_monitor::MemoryMonitor;
 //!
-//! let monitor = MemoryMonitor::new();
+//! let mut monitor = MemoryMonitor::new();
 //! monitor.monitor();
 //! ```
 //!
