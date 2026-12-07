@@ -19,3 +19,15 @@ config.ini
 
 # Added entries (1 items)
 *.txt
+
+# Runtime data
+*.db
+*.db-wal
+*.db-shm
+
+# Added entries (5 items)
+*.bak
+BUGS*
+download*/
+gitignore_backup*/
+config.yaml

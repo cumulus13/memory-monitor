@@ -1,18 +1,45 @@
 [Settings]
 # Memory usage percentage that triggers cleanup
 threshold = 85.0
-# Seconds between memory checks
+# Seconds between threshold checks
 check_interval = 60
-# Path to memory cleaning executable
-cleanmem_path = cleanmem.exe
+# Minimum seconds between two automatic cleanups
+cooldown = 30
+# Optional external cleaner; leave empty for the built-in native engine
+cleanmem_path =
 icon_path = memory-monitor.png
 
 [Growl]
-# Growl server hostname or IP address
 host = localhost
-# Growl server port (default: 23053)
 port = 23053
-# Password for Growl server (leave empty if none)
-password = 
-# Application name shown in Growl
+password =
 app_name = Memory Monitor
+
+[Display]
+# Show the application title banner
+show_title = true
+# Show the header block (separators + configuration summary)
+show_header = true
+# Clean mode: hide title, header and activity log - gauge only
+clean_mode = false
+show_graph = true
+# Render in the terminal alternate screen (restores your terminal on exit)
+alt_screen = true
+# Terminal / live refresh interval in milliseconds (lower = smoother)
+refresh_interval_ms = 1000
+
+[Web]
+enabled = true
+# 127.0.0.1 = local only; 0.0.0.0 exposes the dashboard (put HTTPS in front)
+host = 127.0.0.1
+port = 8787
+username = admin
+# Argon2 hash - generated on first run, or: memory-monitor --set-password
+password_hash =
+session_ttl = 86400
+# Seconds between samples stored in the history database
+history_interval = 5
+retention_days = 30
+db_path = memory-monitor.db
+# Optional bearer token for GET /metrics (Prometheus)
+metrics_token =

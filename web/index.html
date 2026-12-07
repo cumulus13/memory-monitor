@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Memory Monitor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Cpath d='M7 21h3v-7h3v7h3V10h3v11h3v-5h3' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('mm-theme'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') {
+    t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<style>
+:root {
+  --bg: #0a0f1e; --bg2: #0e1528; --card: #131b33; --card2: #18223f; --line: #243153;
+  --text: #e8ecf8; --muted: #8e9bbd; --accent: #7c83ff; --accent-ink: #fff; --accent-soft: rgba(124,131,255,.16);
+  --ok: #2ecc9a; --warn: #f5b942; --crit: #ff5d6c; --shadow: 0 10px 30px rgba(0,0,0,.35);
+  --radius: 14px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+[data-theme="light"] {
+  --bg: #f3f5fb; --bg2: #eaeef8; --card: #ffffff; --card2: #f6f8fd; --line: #dde3f1;
+  --text: #16203a; --muted: #62709a; --accent: #5057f0; --accent-ink: #fff; --accent-soft: rgba(80,87,240,.10);
+  --ok: #0fa575; --warn: #d98a00; --crit: #e0364a; --shadow: 0 8px 24px rgba(30,45,90,.10);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .crit { color: var(--crit); }
+
+#app { display: grid; grid-template-columns: 232px 1fr; min-height: 100%; }
+#sidebar { background: var(--bg2); border-right: 1px solid var(--line); padding: 18px 12px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 10px 16px; font-weight: 700; letter-spacing: -.01em; }
+.brand .logo { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; box-shadow: 0 6px 16px var(--accent-soft); }
+.brand small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; }
+.nav a { display: flex; align-items: center; gap: 11px; padding: 9px 11px; border-radius: 10px; color: var(--muted); text-decoration: none; font-weight: 500; transition: background .15s, color .15s; }
+.nav a svg { width: 18px; height: 18px; flex: none; }
+.nav a:hover { background: var(--accent-soft); color: var(--text); }
+.nav a.active { background: var(--accent-soft); color: var(--accent); }
+.side-foot { margin-top: auto; padding: 10px; color: var(--muted); font-size: 12px; }
+.main { min-width: 0; display: flex; flex-direction: column; }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 5; }
+.topbar h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+.spacer { flex: 1; }
+#view { padding: 24px; max-width: 1280px; width: 100%; margin: 0 auto; animation: fade .25s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: var(--card2); border: 1px solid var(--line); padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 550; text-decoration: none; color: var(--text); transition: transform .08s, background .15s, border-color .15s; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--crit); }
+.btn.danger:hover { border-color: var(--crit); }
+.btn[disabled] { opacity: .55; cursor: not-allowed; }
+.btn.icon { padding: 8px; }
+.btn svg { width: 17px; height: 17px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; cursor: pointer; color: var(--muted); font-weight: 550; }
+.chip:hover { color: var(--text); border-color: var(--accent); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; font-weight: 650; font-size: 12px; background: var(--accent-soft); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
+.pill.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.pill.warning { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.pill.critical { color: var(--crit); background: color-mix(in srgb, var(--crit) 15%, transparent); }
+.pill.off { color: var(--muted); }
+.live-dot.on { animation: pulse 1.8s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+.grid { display: grid; gap: 16px; }
+.g-hero { grid-template-columns: minmax(300px, 380px) 1fr; }
+.g-4 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.g-2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); min-width: 0; }
+.card h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 650; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stat .v { font-size: 26px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat .k { color: var(--muted); font-size: 12px; font-weight: 550; text-transform: uppercase; letter-spacing: .05em; }
+.stat .s { color: var(--muted); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+
+.gauge { position: relative; width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 1; }
+.gauge svg { width: 100%; height: 100%; }
+.gauge .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.gauge .big { font-size: 48px; font-weight: 750; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+.gauge .big small { font-size: 22px; font-weight: 600; color: var(--muted); }
+.gauge .sub { color: var(--muted); margin-top: 8px; font-size: 12px; }
+.kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 18px; }
+.kv .k { color: var(--muted); font-size: 12px; }
+.kv .v { font-weight: 650; overflow-wrap: anywhere; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+.chart { position: relative; width: 100%; height: 280px; }
+.chart canvas { width: 100%; height: 100%; display: block; }
+.tip { position: absolute; pointer-events: none; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12px; box-shadow: var(--shadow); white-space: nowrap; z-index: 3; transform: translate(-50%, -110%); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 500; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 650; white-space: nowrap; }
+tbody tr:hover { background: var(--accent-soft); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 7px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; background: var(--accent-soft); color: var(--accent); }
+.badge.clean { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.badge.alert { background: color-mix(in srgb, var(--crit) 16%, transparent); color: var(--crit); }
+.badge.notify { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.badge.auth { background: color-mix(in srgb, #38bdf8 18%, transparent); color: #38bdf8; }
+.meter { height: 7px; background: var(--line); border-radius: 99px; overflow: hidden; min-width: 60px; }
+.meter > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s ease; }
+.evlist { display: flex; flex-direction: column; }
+.ev { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.ev:last-child { border-bottom: 0; }
+.ev .t { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ev .m { overflow-wrap: anywhere; }
+.empty { color: var(--muted); text-align: center; padding: 26px 8px; }
+.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: var(--muted); gap: 8px; }
+
+.hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 4px; align-items: end; height: 150px; }
+.hours .h { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 5px; }
+.hours .bar { width: 100%; min-height: 3px; border-radius: 5px 5px 2px 2px; background: var(--accent); opacity: .85; transition: height .4s; }
+.hours .l { font-size: 10px; color: var(--muted); height: 12px; }
+
+.form-sec { margin-bottom: 18px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 18px; }
+.field label { display: block; font-weight: 600; margin-bottom: 5px; }
+.field label.switch { margin-bottom: 0; }
+.field .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.input { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; transition: border-color .15s, box-shadow .15s; }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; font-weight: 600; }
+.switch input { appearance: none; -webkit-appearance: none; width: 40px; height: 22px; border-radius: 99px; background: var(--line); position: relative; cursor: pointer; transition: background .2s; flex: none; margin: 0; }
+.switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::after { transform: translateX(18px); }
+.notice { padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--accent-soft); margin-bottom: 16px; }
+.notice.warn { background: color-mix(in srgb, var(--warn) 14%, transparent); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.sticky-save { position: sticky; bottom: 0; padding: 14px 0; background: linear-gradient(transparent, var(--bg) 40%); display: flex; gap: 10px; flex-wrap: wrap; }
+
+#login { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(1200px 600px at 20% -10%, var(--accent-soft), transparent), var(--bg); }
+.login-card { width: 100%; max-width: 380px; }
+.login-card .logo { width: 48px; height: 48px; border-radius: 14px; background: var(--accent); display: grid; place-items: center; margin: 0 auto 14px; box-shadow: 0 10px 26px var(--accent-soft); }
+.login-card h1 { text-align: center; margin: 0 0 4px; font-size: 22px; }
+.login-card p { text-align: center; margin: 0 0 20px; color: var(--muted); }
+.err { color: var(--crit); min-height: 20px; margin-top: 10px; font-size: 13px; }
+
+#toasts { position: fixed; right: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+.toast { background: var(--card2); border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 11px 14px; border-radius: 10px; box-shadow: var(--shadow); max-width: 360px; animation: fade .2s ease; }
+.toast.ok { border-left-color: var(--ok); } .toast.err { border-left-color: var(--crit); }
+dialog { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; max-width: 420px; box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(5,8,18,.6); backdrop-filter: blur(3px); }
+dialog h3 { margin: 0 0 8px; } dialog p { margin: 0 0 18px; color: var(--muted); }
+dialog .row { display: flex; justify-content: flex-end; gap: 10px; }
+
+#menu-btn { display: none; }
+@media (max-width: 900px) {
+  #app { grid-template-columns: 1fr; }
+  #sidebar { position: fixed; inset: 0 auto 0 0; width: 250px; transform: translateX(-102%); transition: transform .22s ease; z-index: 20; box-shadow: var(--shadow); }
+  body.nav-open #sidebar { transform: none; }
+  #scrim { position: fixed; inset: 0; background: rgba(5,8,18,.55); z-index: 15; }
+  #menu-btn { display: inline-flex; }
+  .g-hero { grid-template-columns: 1fr; }
+  #view { padding: 16px; } .topbar { padding: 12px 16px; }
+  .hide-sm { display: none; }
+  .ev { grid-template-columns: 1fr auto; } .ev .badge { grid-column: 1 / -1; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <form class="card login-card" id="login-form" autocomplete="on">
+    <div class="logo"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21h4v-7h4v7h4V10h4v11h4v-5h2"/></svg></div>
+    <h1>Memory Monitor</h1>
+    <p>Sign in to manage this host</p>
+    <div class="field" style="margin-bottom:12px"><label for="lu">Username</label><input class="input" id="lu" name="username" autocomplete="username" required></div>
+    <div class="field"><label for="lp">Password</label><input class="input" id="lp" name="password" type="password" autocomplete="current-password" required></div>
+    <button class="btn primary" style="width:100%;margin-top:18px" id="login-btn" type="submit">Sign in</button>
+    <div class="err" id="login-err" role="alert"></div>
+    <div style="text-align:center;margin-top:6px"><button class="btn icon" type="button" data-theme-toggle aria-label="Toggle theme" style="border:0;background:transparent"></button></div>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <aside id="sidebar">
+    <div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21h4v-7h4v7h4V10h4v11h4v-5h2"/></svg></span><span>Memory Monitor<small id="host-name">—</small></span></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot"><span id="ver">v—</span><br><span id="os-name"></span></div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <button class="btn icon" id="menu-btn" aria-label="Menu"></button>
+      <h1 id="page-title">Dashboard</h1>
+      <span class="pill off" id="top-status"><span class="dot live-dot"></span><span id="top-status-text">connecting</span></span>
+      <span class="spacer"></span>
+      <button class="btn icon" data-theme-toggle aria-label="Toggle theme"></button>
+      <button class="btn" id="logout-btn" aria-label="Sign out"><span class="hide-sm" id="user-name">admin</span> <span id="logout-ico"></span></button>
+    </header>
+    <main id="view"></main>
+  </div>
+</div>
+<div id="scrim" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="dlg"><h3 id="dlg-title"></h3><p id="dlg-text"></p><div class="row"><button class="btn" id="dlg-no">Cancel</button><button class="btn primary" id="dlg-yes">Confirm</button></div></dialog>
+
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+const fmt = {
+  bytes(b) { const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0, v = Number(b) || 0; while (v >= 1024 && i < 4) { v /= 1024; i++; } return (i ? v.toFixed(v >= 100 ? 0 : 1) : v) + ' ' + u[i]; },
+  pct(v, d = 1) { return (Number(v) || 0).toFixed(d) + '%'; },
+  dur(s) { s = Math.floor(s || 0); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h ${m}m` : h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; },
+  time(ts) { return new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); },
+  dt(ts) { return new Date(ts * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }); },
+};
+
+const ICONS = {
+  dashboard: '<path d="M3 12l9-9 9 9"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+  history: '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',
+  stats: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+  processes: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h8"/>',
+  events: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  account: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  out: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>',
+  broom: '<path d="M19 3l-7 7M14 8l2 2M3 21l4-1 8-8-3-3-8 8z"/>',
+  bell: '<path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>',
+  download: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+};
+const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ''}</svg>`;
+
+function toast(msg, kind = '') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind; el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(() => el.remove(), kind === 'err' ? 6000 : 3500);
+}
+
+function confirmBox(title, text, yes = 'Confirm') {
+  return new Promise((res) => {
+    const d = $('#dlg');
+    if (typeof d.showModal !== 'function') { res(window.confirm(text)); return; }
+    $('#dlg-title').textContent = title; $('#dlg-text').textContent = text; $('#dlg-yes').textContent = yes;
+    let settled = false;
+    const done = (v) => { if (settled) return; settled = true; if (d.open) d.close(); res(v); };
+    $('#dlg-yes').onclick = () => done(true); $('#dlg-no').onclick = () => done(false);
+    d.onclose = () => done(false);
+    d.showModal();
+  });
+}
+
+async function api(path, opts = {}) {
+  const o = { method: opts.method || 'GET', headers: {}, credentials: 'same-origin' };
+  if (opts.body !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(opts.body); }
+  let r;
+  try { r = await fetch(path, o); } catch (e) { throw new Error('Network error — is the monitor running?'); }
+  let data = null;
+  if ((r.headers.get('content-type') || '').includes('application/json')) { try { data = await r.json(); } catch (e) {} }
+  if (r.status === 401 && !opts.noAuthRedirect) { showLogin(); throw new Error('Session expired'); }
+  if (!r.ok) throw new Error((data && data.error) || `Request failed (${r.status})`);
+  return data;
+}
+
+const charts = new Set();
+function applyThemeButtons() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  $$('[data-theme-toggle]').forEach((b) => { b.innerHTML = icon(dark ? 'sun' : 'moon'); b.title = dark ? 'Switch to light theme' : 'Switch to dark theme'; });
+}
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next); store.set('mm-theme', next);
+  applyThemeButtons(); charts.forEach((c) => c.draw());
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-theme-toggle]')) toggleTheme(); });
+
+/* ───────── canvas time-series chart ───────── */
+class TimeChart {
+  constructor(host, opts = {}) {
+    this.host = host; this.o = Object.assign({ band: true, cpu: false, auto: false, threshold: null }, opts);
+    this.canvas = document.createElement('canvas'); this.tip = document.createElement('div'); this.tip.className = 'tip'; this.tip.hidden = true;
+    host.appendChild(this.canvas); host.appendChild(this.tip);
+    this.pts = []; this.from = 0; this.to = 1; this.hover = null;
+    this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(host);
+    this.canvas.addEventListener('pointermove', (e) => this.onMove(e));
+    this.canvas.addEventListener('pointerleave', () => { this.hover = null; this.tip.hidden = true; this.draw(); });
+    charts.add(this);
+  }
+  destroy() { this.ro.disconnect(); charts.delete(this); }
+  set(pts, from, to, o = {}) { this.pts = pts; this.from = from; this.to = to; Object.assign(this.o, o); this.draw(); }
+  css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  geom() { return { w: this.host.clientWidth, h: this.host.clientHeight, l: 40, r: 12, t: 10, b: 24 }; }
+  yRange() {
+    if (!this.o.auto || !this.pts.length) return [0, 100];
+    let lo = 100, hi = 0;
+    for (const p of this.pts) { lo = Math.min(lo, p.min ?? p.avg); hi = Math.max(hi, p.max ?? p.avg); }
+    if (this.o.threshold != null && this.o.threshold - hi < 15) hi = Math.max(hi, this.o.threshold);
+    lo = Math.floor(Math.max(0, lo - 5) / 5) * 5; hi = Math.min(100, Math.ceil((hi + 5) / 5) * 5);
+    if (hi - lo < 10) hi = Math.min(100, lo + 10);
+    if (hi - lo < 10) lo = hi - 10;
+    return [lo, hi];
+  }
+  X(t, g) { return g.l + (t - this.from) / Math.max(1, this.to - this.from) * (g.w - g.l - g.r); }
+  Y(v, g, yr) { return g.t + (1 - (v - yr[0]) / Math.max(1, yr[1] - yr[0])) * (g.h - g.t - g.b); }
+  onMove(e) {
+    if (!this.pts.length) return;
+    const g = this.geom(), rect = this.canvas.getBoundingClientRect(), x = e.clientX - rect.left;
+    const t = this.from + (x - g.l) / (g.w - g.l - g.r) * (this.to - this.from);
+    let best = null, bd = Infinity;
+    for (const p of this.pts) { const d = Math.abs(p.t - t); if (d < bd) { bd = d; best = p; } }
+    this.hover = best; this.draw();
+    if (best) {
+      const yr = this.yRange(), px = this.X(best.t, g), py = this.Y(best.avg, g, yr);
+      this.tip.innerHTML = `<div class="muted">${esc(fmt.dt(best.t))}</div><div>Memory <b>${best.avg.toFixed(1)}%</b>${best.max > best.min + 0.05 ? ` <span class="muted">(${best.min.toFixed(1)}–${best.max.toFixed(1)})</span>` : ''}</div>` + (this.o.cpu && best.cpu != null ? `<div>CPU <b>${best.cpu.toFixed(0)}%</b></div>` : '');
+      this.tip.hidden = false; this.tip.style.left = clamp(px, 70, g.w - 70) + 'px'; this.tip.style.top = Math.max(py, 70) + 'px';
+    }
+  }
+  draw() {
+    const g = this.geom(); if (!g.w || !g.h) return;
+    const dpr = window.devicePixelRatio || 1;
+    this.canvas.width = g.w * dpr; this.canvas.height = g.h * dpr;
+    const c = this.canvas.getContext('2d'); if (!c) return;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, g.w, g.h);
+    const line = this.css('--line'), muted = this.css('--muted'), accent = this.css('--accent'), crit = this.css('--crit');
+    const yr = this.yRange(), lo = yr[0], hi = yr[1];
+    c.font = '11px ' + this.css('--sans'); c.textBaseline = 'middle';
+    const step = (hi - lo) <= 20 ? 5 : (hi - lo) <= 50 ? 10 : 20;
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      const y = this.Y(v, g, yr); c.strokeStyle = line; c.lineWidth = 1; c.beginPath(); c.moveTo(g.l, y + .5); c.lineTo(g.w - g.r, y + .5); c.stroke();
+      c.fillStyle = muted; c.textAlign = 'right'; c.fillText(v + '%', g.l - 7, y);
+    }
+    c.textBaseline = 'top'; const n = Math.max(2, Math.floor((g.w - g.l) / 110)), span = this.to - this.from;
+    for (let i = 0; i <= n; i++) {
+      const t = this.from + span * i / n, x = this.X(t, g), d = new Date(t * 1000);
+      const s = span > 2 * 86400 ? d.toLocaleDateString([], { month: 'short', day: 'numeric' }) : span > 86400 ? d.toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      c.fillStyle = muted; c.textAlign = i === 0 ? 'left' : i === n ? 'right' : 'center'; c.fillText(s, i === 0 ? g.l : i === n ? g.w - g.r : x, g.h - g.b + 7);
+    }
+    if (this.o.threshold != null && this.o.threshold >= lo && this.o.threshold <= hi) {
+      const y = this.Y(this.o.threshold, g, yr); c.save(); c.setLineDash([6, 5]); c.strokeStyle = crit; c.globalAlpha = .75; c.beginPath(); c.moveTo(g.l, y + .5); c.lineTo(g.w - g.r, y + .5); c.stroke(); c.restore();
+      c.fillStyle = crit; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText('threshold ' + this.o.threshold + '%', g.w - g.r - 4, y - 3);
+    }
+    const P = this.pts;
+    if (!P.length) { c.fillStyle = muted; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('No data for this range yet', g.w / 2, g.h / 2); return; }
+    if (this.o.band && P.some((p) => p.max - p.min > 0.05)) {
+      c.beginPath(); P.forEach((p, i) => { const x = this.X(p.t, g), y = this.Y(p.max, g, yr); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+      for (let i = P.length - 1; i >= 0; i--) c.lineTo(this.X(P[i].t, g), this.Y(P[i].min, g, yr));
+      c.closePath(); c.fillStyle = accent; c.globalAlpha = .13; c.fill(); c.globalAlpha = 1;
+    }
+    c.beginPath(); P.forEach((p, i) => { const x = this.X(p.t, g), y = this.Y(p.avg, g, yr); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+    c.save(); c.lineJoin = 'round'; c.lineWidth = 2; c.strokeStyle = accent; c.stroke(); c.restore();
+    const grad = c.createLinearGradient(0, g.t, 0, g.h - g.b); grad.addColorStop(0, accent); grad.addColorStop(1, 'transparent');
+    c.lineTo(this.X(P[P.length - 1].t, g), g.h - g.b); c.lineTo(this.X(P[0].t, g), g.h - g.b); c.closePath();
+    c.save(); c.globalAlpha = .22; c.fillStyle = grad; c.fill(); c.restore();
+    if (this.o.cpu) {
+      c.save(); c.setLineDash([4, 4]); c.lineWidth = 1.5; c.strokeStyle = this.css('--warn'); c.beginPath();
+      P.forEach((p, i) => { const x = this.X(p.t, g), y = this.Y(clamp(p.cpu || 0, lo, hi), g, yr); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); c.restore();
+    }
+    if (this.hover) {
+      const x = this.X(this.hover.t, g), y = this.Y(this.hover.avg, g, yr);
+      c.save(); c.strokeStyle = muted; c.globalAlpha = .6; c.beginPath(); c.moveTo(x + .5, g.t); c.lineTo(x + .5, g.h - g.b); c.stroke(); c.restore();
+      c.fillStyle = this.css('--card'); c.strokeStyle = accent; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
+    }
+  }
+}
+
+/* ───────── app state ───────── */
+const S = { live: null, es: null, page: null, me: null, buf: [], onLive: null };
+const ROUTES = [['dashboard', 'Dashboard'], ['history', 'History'], ['stats', 'Statistics'], ['processes', 'Processes'], ['events', 'Events'], ['settings', 'Settings'], ['account', 'Account']];
+
+function buildNav() {
+  $('#nav').innerHTML = ROUTES.map(([id, label]) => `<a href="#${id}" data-r="${id}">${icon(id)}<span>${label}</span></a>`).join('');
+  $('#menu-btn').innerHTML = icon('menu'); $('#logout-ico').innerHTML = icon('out');
+  const s = $('#logout-ico svg'); s.setAttribute('width', 16); s.setAttribute('height', 16);
+}
+
+function setStatus(live) {
+  const el = $('#top-status'), dot = $('.dot', el);
+  if (!live) { el.className = 'pill off'; $('#top-status-text').textContent = 'offline'; dot.classList.remove('on'); return; }
+  el.className = 'pill ' + live.status; $('#top-status-text').textContent = `${live.status.toUpperCase()} · ${live.used_pct.toFixed(1)}%`;
+  dot.classList.add('on'); document.title = `${live.used_pct.toFixed(1)}% · Memory Monitor`;
+}
+
+function connectLive() {
+  if (S.es) S.es.close();
+  const es = new EventSource('/api/live'); S.es = es;
+  es.onmessage = (ev) => {
+    let l; try { l = JSON.parse(ev.data); } catch (e) { return; }
+    S.live = l; setStatus(l);
+    $('#host-name').textContent = l.hostname || '—'; $('#os-name').textContent = l.os || ''; $('#ver').textContent = 'v' + l.version;
+    if (!S.buf.length || S.buf[S.buf.length - 1].t !== l.ts) S.buf.push({ t: l.ts, avg: l.used_pct, min: l.used_pct, max: l.used_pct, cpu: l.cpu_pct });
+    const cut = l.ts - 900; while (S.buf.length && S.buf[0].t < cut) S.buf.shift();
+    if (S.onLive) S.onLive(l);
+  };
+  es.onerror = async () => {
+    setStatus(null);
+    try { await api('/api/me', { noAuthRedirect: true }); } catch (e) { showLogin(); }
+  };
+}
+
+function showLogin() {
+  if (S.es) { S.es.close(); S.es = null; }
+  teardown(); $('#app').hidden = true; $('#login').hidden = false; $('#lp').value = ''; setTimeout(() => $('#lu').focus(), 30);
+}
+function showApp(me) {
+  S.me = me; $('#login').hidden = true; $('#app').hidden = false; $('#user-name').textContent = me.user; $('#ver').textContent = 'v' + me.version;
+  connectLive(); route();
+}
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault(); const btn = $('#login-btn'), er = $('#login-err'); er.textContent = ''; btn.disabled = true;
+  try {
+    await api('/api/login', { method: 'POST', body: { username: $('#lu').value.trim(), password: $('#lp').value }, noAuthRedirect: true });
+    showApp(await api('/api/me'));
+  } catch (x) { er.textContent = x.message; } finally { btn.disabled = false; }
+});
+$('#logout-btn').addEventListener('click', async () => { try { await api('/api/logout', { method: 'POST', noAuthRedirect: true }); } catch (e) {} showLogin(); });
+
+function teardown() { if (S.page && S.page.destroy) S.page.destroy(); S.page = null; S.onLive = null; }
+function route() {
+  const id = (location.hash || '#dashboard').slice(1), r = ROUTES.find((x) => x[0] === id) || ROUTES[0];
+  document.body.classList.remove('nav-open'); $('#scrim').hidden = true;
+  teardown(); $('#page-title').textContent = r[1];
+  $$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.r === r[0]));
+  const v = $('#view'); v.innerHTML = ''; v.style.animation = 'none'; void v.offsetWidth; v.style.animation = '';
+  S.page = PAGES[r[0]](v) || null;
+}
+window.addEventListener('hashchange', () => { if (!$('#app').hidden) route(); });
+$('#menu-btn').addEventListener('click', () => { document.body.classList.add('nav-open'); $('#scrim').hidden = false; });
+$('#scrim').addEventListener('click', () => { document.body.classList.remove('nav-open'); $('#scrim').hidden = true; });
+
+const PAGES = {};
+const every = (fn, ms) => { const id = setInterval(fn, ms); return () => clearInterval(id); };
+const statCard = (k, v, s = '') => `<div class="card stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+
+function eventRow(e) {
+  const lvl = e.level === 'error' ? 'crit' : e.level === 'warn' ? 'warn' : '';
+  const mem = e.before_pct != null ? `<span class="muted mono">${e.before_pct.toFixed(1)}%${e.after_pct != null ? ` → <b class="ok">${e.after_pct.toFixed(1)}%</b>` : ''}</span>` : '';
+  return `<div class="ev"><span><span class="badge ${esc(e.kind)}">${esc(e.kind)}</span></span><div class="m"><span class="${lvl}">${esc(e.message)}</span> ${mem}</div><span class="t">${esc(fmt.dt(e.ts))}</span></div>`;
+}
+
+/* Dashboard */
+PAGES.dashboard = (root) => {
+  const R = 84, C = 2 * Math.PI * R, ARC = C * 0.75;
+  root.innerHTML = `
+  <div class="grid g-hero">
+    <section class="card">
+      <h2>Memory <span class="pill off" id="d-pill"></span></h2>
+      <div class="gauge">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--line)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${ARC} ${C}" transform="rotate(135 100 100)"/>
+          <circle id="g-arc" cx="100" cy="100" r="${R}" fill="none" stroke="var(--ok)" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 ${C}" transform="rotate(135 100 100)"/>
+          <g id="g-thr" transform="rotate(0 100 100)"><line x1="100" y1="${100 - R - 12}" x2="100" y2="${100 - R + 12}" stroke="var(--text)" stroke-width="3" stroke-linecap="round"/></g>
+        </svg>
+        <div class="center"><div class="big"><span id="g-val">0.0</span><small>%</small></div><div class="sub" id="g-sub">—</div></div>
+      </div>
+      <div class="actions" style="justify-content:center">
+        <button class="btn primary" id="b-clean">${icon('broom')} Clean now</button>
+        <button class="btn" id="b-test">${icon('bell')} Test notification</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Live — last 15 min <span class="legend"><span><i style="background:var(--accent)"></i>Memory</span><span><i style="background:var(--crit)"></i>Threshold</span></span></h2>
+      <div class="chart" id="d-chart"></div>
+    </section>
+  </div>
+  <div class="grid g-4" style="margin-top:16px" id="d-stats"></div>
+  <div class="grid g-2" style="margin-top:16px">
+    <section class="card"><h2>Recent events <a href="#events" style="text-transform:none;letter-spacing:0">View all</a></h2><div class="evlist" id="d-events"><div class="empty">Loading…</div></div></section>
+    <section class="card"><h2>Top processes <a href="#processes" style="text-transform:none;letter-spacing:0">View all</a></h2><div class="table-wrap"><table><tbody id="d-procs"><tr><td class="empty">Loading…</td></tr></tbody></table></div></section>
+  </div>`;
+  const chart = new TimeChart($('#d-chart'), { band: false, auto: true });
+  let shown = 0, target = 0, raf = 0, status = 'ok', thr = 98;
+  const col = (s) => s === 'critical' ? 'var(--crit)' : s === 'warning' ? 'var(--warn)' : 'var(--ok)';
+  const paint = () => {
+    raf = 0; shown += (target - shown) * 0.18; if (Math.abs(target - shown) < 0.02) shown = target;
+    $('#g-val').textContent = shown.toFixed(1);
+    const arc = $('#g-arc'); arc.setAttribute('stroke-dasharray', `${ARC * clamp(shown, 0, 100) / 100} ${C}`); arc.setAttribute('stroke', col(status));
+    $('#g-thr').setAttribute('transform', `rotate(${270 * thr / 100 - 135} 100 100)`);
+    if (shown !== target) raf = requestAnimationFrame(paint);
+  };
+  const onLive = (l) => {
+    target = l.used_pct; status = l.status; thr = l.threshold; if (!raf) raf = requestAnimationFrame(paint);
+    const p = $('#d-pill'); p.className = 'pill ' + l.status; p.innerHTML = `<span class="dot"></span>${l.cleaning ? 'cleaning…' : esc(l.status)}`;
+    $('#g-sub').textContent = `${fmt.bytes(l.used)} of ${fmt.bytes(l.total)}`;
+    const swapP = l.swap_total ? l.swap_used * 100 / l.swap_total : 0;
+    $('#d-stats').innerHTML =
+      statCard('CPU', fmt.pct(l.cpu_pct, 0), 'global usage') +
+      statCard('Swap', l.swap_total ? fmt.pct(swapP, 0) : 'n/a', l.swap_total ? `${fmt.bytes(l.swap_used)} / ${fmt.bytes(l.swap_total)}` : 'no swap') +
+      statCard('Threshold', l.threshold + '%', `check every ${l.check_interval}s · next in ${l.next_check_in}s`) +
+      statCard('Last cleanup', l.last_clean_ts ? fmt.time(l.last_clean_ts) : 'never', l.last_clean_ts ? (l.last_clean_ok ? '<span class="ok">succeeded</span>' : '<span class="warn">partial / failed</span>') : 'waiting for threshold') +
+      statCard('Growl', l.notifier ? '<span class="ok">connected</span>' : '<span class="muted">off</span>', esc(l.notifier_error || (l.notifier ? 'notifications enabled' : ''))) +
+      statCard('Uptime', fmt.dur(l.uptime), esc(l.hostname));
+    chart.set(S.buf.slice(), l.ts - 900, l.ts, { threshold: l.threshold });
+  };
+  S.onLive = onLive;
+  api('/api/history?range=15m&points=200').then((h) => {
+    const have = new Set(S.buf.map((b) => b.t));
+    const seed = h.points.filter((p) => !have.has(p.t)).map((p) => ({ t: p.t, avg: p.avg, min: p.avg, max: p.avg, cpu: p.cpu }));
+    S.buf = seed.concat(S.buf).sort((a, b) => a.t - b.t); if (S.live) onLive(S.live);
+  }).catch(() => {});
+  if (S.live) onLive(S.live);
+
+  const loadSide = async () => {
+    try {
+      const ev = await api('/api/events?limit=6');
+      $('#d-events').innerHTML = ev.events.length ? ev.events.map(eventRow).join('') : '<div class="empty">No events yet</div>';
+      const pr = await api('/api/processes?limit=6');
+      $('#d-procs').innerHTML = pr.processes.map((p) => `<tr><td>${esc(p.name)}<div class="muted mono" style="font-size:11px">PID ${p.pid}</div></td><td class="num">${fmt.bytes(p.memory)}</td><td style="width:90px"><div class="meter"><i style="width:${clamp(p.percent * 4, 2, 100)}%"></i></div></td></tr>`).join('');
+    } catch (e) {}
+  };
+  loadSide(); const stopSide = every(loadSide, 10000);
+
+  $('#b-clean').onclick = async () => {
+    if (!(await confirmBox('Clean memory now?', 'This runs the configured cleanup (working-set trim / cache drop) immediately.', 'Clean now'))) return;
+    try { await api('/api/clean', { method: 'POST' }); toast('Cleanup started', 'ok'); setTimeout(loadSide, 2500); } catch (x) { toast(x.message, 'err'); }
+  };
+  $('#b-test').onclick = async () => { try { await api('/api/notify/test', { method: 'POST' }); toast('Test notification requested — see Events for the result', 'ok'); setTimeout(loadSide, 3500); } catch (x) { toast(x.message, 'err'); } };
+  return { destroy() { chart.destroy(); stopSide(); cancelAnimationFrame(raf); } };
+};
+
+/* History */
+PAGES.history = (root) => {
+  let range = store.get('mm-range') || '1h', cpu = false, auto = true;
+  const ranges = ['15m', '1h', '6h', '24h', '7d', '30d'];
+  if (!ranges.includes(range)) range = '1h';
+  root.innerHTML = `
+  <div class="toolbar">
+    <div class="chips" id="h-ranges">${ranges.map((r) => `<button class="chip" data-r="${r}">${r}</button>`).join('')}</div>
+    <span class="spacer"></span>
+    <label class="switch" style="padding:5px 10px"><span>Auto scale</span><input type="checkbox" id="h-auto" checked></label>
+    <label class="switch" style="padding:5px 10px"><span>CPU</span><input type="checkbox" id="h-cpu"></label>
+    <a class="btn" id="h-csv" href="/api/history.csv?range=1h" download>${icon('download')} CSV</a>
+  </div>
+  <section class="card"><h2>Memory usage <span class="legend"><span><i style="background:var(--accent)"></i>average</span><span><i style="background:var(--accent);opacity:.3"></i>min–max</span><span id="h-cpu-l" hidden><i style="background:var(--warn)"></i>CPU</span></span></h2>
+  <div class="chart" style="height:380px" id="h-chart"></div><div class="muted" id="h-meta" style="margin-top:8px"></div></section>`;
+  const chart = new TimeChart($('#h-chart'), { auto: true });
+  const load = async () => {
+    $$('#h-ranges .chip').forEach((c) => c.classList.toggle('on', c.dataset.r === range));
+    $('#h-csv').href = `/api/history.csv?range=${range}`;
+    try {
+      const h = await api(`/api/history?range=${range}&points=400`);
+      chart.set(h.points, h.from, h.to, { threshold: h.threshold, cpu, auto });
+      $('#h-meta').textContent = h.points.length ? `${h.points.length} points · ${fmt.dt(h.from)} → ${fmt.dt(h.to)}` : 'No samples stored for this range yet — data is recorded while the monitor runs.';
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  $('#h-ranges').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { range = b.dataset.r; store.set('mm-range', range); load(); } };
+  $('#h-cpu').onchange = (e) => { cpu = e.target.checked; $('#h-cpu-l').hidden = !cpu; load(); };
+  $('#h-auto').onchange = (e) => { auto = e.target.checked; load(); };
+  load(); const stop = every(load, 30000);
+  return { destroy() { chart.destroy(); stop(); } };
+};
+
+/* Statistics */
+PAGES.stats = (root) => {
+  const ranges = ['1h', '6h', '24h', '7d', '30d']; let range = store.get('mm-srange'); if (!ranges.includes(range)) range = '24h';
+  root.innerHTML = `
+  <div class="toolbar"><div class="chips" id="s-ranges">${ranges.map((r) => `<button class="chip" data-r="${r}">${r}</button>`).join('')}</div></div>
+  <div class="grid g-4" id="s-cards"></div>
+  <section class="card" style="margin-top:16px"><h2>Average usage by hour of day <span class="legend">your local time</span></h2><div class="hours" id="s-hours"></div></section>`;
+  const load = async () => {
+    $$('#s-ranges .chip').forEach((c) => c.classList.toggle('on', c.dataset.r === range));
+    try {
+      const r = await api(`/api/stats?range=${range}&tz=${-new Date().getTimezoneOffset()}`), s = r.stats;
+      const okRate = s.cleanups ? Math.round(s.cleanups_ok * 100 / s.cleanups) : null;
+      $('#s-cards').innerHTML =
+        statCard('Average', fmt.pct(s.avg), `median ${fmt.pct(s.p50)}`) + statCard('Peak', fmt.pct(s.max), s.peak_ts ? esc(fmt.dt(s.peak_ts)) : '') +
+        statCard('Minimum', fmt.pct(s.min)) + statCard('95th percentile', fmt.pct(s.p95), `99th: ${fmt.pct(s.p99)}`) +
+        statCard('Above threshold', fmt.pct(s.above_threshold_pct), `of time over ${r.threshold}%`) + statCard('Average CPU', fmt.pct(s.avg_cpu, 0)) +
+        statCard('Cleanups', s.cleanups, okRate == null ? 'none in range' : `${okRate}% fully successful`) + statCard('Avg. freed', s.cleanups ? fmt.pct(s.avg_freed) : '—', s.cleanups ? `best ${fmt.pct(s.best_freed)}` : 'points of memory') +
+        statCard('Alerts & warnings', s.alerts) + statCard('Samples', s.samples.toLocaleString());
+      const max = Math.max(10, ...s.hourly);
+      $('#s-hours').innerHTML = s.hourly.map((v, h) => `<div class="h" title="${String(h).padStart(2, '0')}:00 — ${v ? v.toFixed(1) + '%' : 'no data'}"><div class="bar" style="height:${v ? clamp(v / max * 100, 3, 100) : 3}%;${v ? '' : 'opacity:.2;'}${v >= r.threshold ? 'background:var(--crit);' : ''}"></div><span class="l">${h % 3 === 0 ? String(h).padStart(2, '0') : ''}</span></div>`).join('');
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  $('#s-ranges').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { range = b.dataset.r; store.set('mm-srange', range); load(); } };
+  load(); const stop = every(load, 30000);
+  return { destroy: stop };
+};
+
+/* Processes */
+PAGES.processes = (root) => {
+  let limit = 25, sort = 'memory', dir = -1, data = [];
+  root.innerHTML = `
+  <div class="toolbar"><div class="chips" id="p-lim">${[10, 25, 50, 100].map((n) => `<button class="chip" data-n="${n}">Top ${n}</button>`).join('')}</div><span class="spacer"></span><span class="muted" id="p-count"></span></div>
+  <section class="card"><div class="table-wrap"><table><thead><tr>
+    <th data-s="name">Process</th><th class="num" data-s="pid">PID</th><th class="num" data-s="memory">Memory</th><th data-s="percent" style="min-width:140px">Share</th><th class="num" data-s="cpu">CPU</th></tr></thead><tbody id="p-body"></tbody></table></div></section>`;
+  const paint = () => {
+    const d = data.slice().sort((a, b) => (typeof a[sort] === 'string' ? a[sort].localeCompare(b[sort]) : a[sort] - b[sort]) * dir);
+    $('#p-body').innerHTML = d.map((p) => `<tr><td>${esc(p.name)}</td><td class="num mono muted">${p.pid}</td><td class="num">${fmt.bytes(p.memory)}</td><td><div style="display:flex;gap:8px;align-items:center"><div class="meter" style="flex:1"><i style="width:${clamp(p.percent * 3, 1, 100)}%"></i></div><span class="muted mono" style="min-width:48px;text-align:right">${p.percent.toFixed(1)}%</span></div></td><td class="num">${p.cpu.toFixed(1)}%</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No data</td></tr>';
+  };
+  const load = async () => {
+    $$('#p-lim .chip').forEach((c) => c.classList.toggle('on', +c.dataset.n === limit));
+    try { const r = await api('/api/processes?limit=' + limit); data = r.processes; $('#p-count').textContent = `${r.count} processes running`; paint(); } catch (e) { toast(e.message, 'err'); }
+  };
+  $('#p-lim').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { limit = +b.dataset.n; load(); } };
+  $$('th[data-s]', root).forEach((th) => { th.style.cursor = 'pointer'; });
+  root.querySelector('thead').onclick = (e) => { const th = e.target.closest('th'); if (!th) return; const s = th.dataset.s; dir = s === sort ? -dir : (s === 'name' ? 1 : -1); sort = s; paint(); };
+  load(); const stop = every(load, 4000);
+  return { destroy: stop };
+};
+
+/* Events */
+PAGES.events = (root) => {
+  let kind = 'all', page = 0; const per = 25;
+  root.innerHTML = `
+  <div class="toolbar"><div class="chips" id="e-kinds">${['all', 'clean', 'alert', 'notify', 'config', 'auth', 'start'].map((k) => `<button class="chip" data-k="${k}">${k}</button>`).join('')}</div></div>
+  <section class="card"><div class="evlist" id="e-list"></div><div class="pager"><button class="btn" id="e-prev">← Newer</button><span id="e-info"></span><button class="btn" id="e-next">Older →</button></div></section>`;
+  const load = async () => {
+    $$('#e-kinds .chip').forEach((c) => c.classList.toggle('on', c.dataset.k === kind));
+    try {
+      const r = await api(`/api/events?limit=${per}&offset=${page * per}&kind=${kind}`);
+      $('#e-list').innerHTML = r.events.length ? r.events.map(eventRow).join('') : '<div class="empty">No events</div>';
+      const pages = Math.max(1, Math.ceil(r.total / per)); $('#e-info').textContent = `Page ${page + 1} of ${pages} · ${r.total} events`;
+      $('#e-prev').disabled = page === 0; $('#e-next').disabled = page + 1 >= pages;
+    } catch (e) { toast(e.message, 'err'); }
+  };
+  $('#e-kinds').onclick = (e) => { const b = e.target.closest('.chip'); if (b) { kind = b.dataset.k; page = 0; load(); } };
+  $('#e-prev').onclick = () => { page = Math.max(0, page - 1); load(); };
+  $('#e-next').onclick = () => { page++; load(); };
+  load(); const stop = every(load, 10000);
+  return { destroy: stop };
+};
+
+/* Settings */
+const SCHEMA = [
+  ['Monitoring', [
+    ['threshold', 'Cleanup threshold (%)', 'number', { min: 1, max: 100, step: 0.5, hint: 'Memory usage that triggers an automatic cleanup.' }],
+    ['check_interval', 'Check interval (s)', 'number', { min: 1, max: 86400, hint: 'Seconds between threshold checks.' }],
+    ['cooldown', 'Cooldown (s)', 'number', { min: 0, max: 86400, hint: 'Minimum time between two automatic cleanups.' }],
+    ['cleanmem_path', 'External cleaner', 'text', { hint: 'Leave empty to use the built-in native engine.' }],
+  ]],
+  ['Terminal display', [
+    ['show_title', 'Show title banner', 'bool'], ['show_header', 'Show header block', 'bool'],
+    ['clean_mode', 'Clean mode', 'bool', { hint: 'Gauge only — hides title, header and activity log.' }],
+    ['show_graph', 'Show graph', 'bool'], ['alt_screen', 'Use alternate screen', 'bool', { hint: 'Restores your terminal contents on exit. Applied on restart.' }],
+    ['refresh_interval_ms', 'Refresh interval (ms)', 'number', { min: 100, max: 60000, step: 50, hint: 'Lower is smoother. 250–1000 recommended.' }],
+  ]],
+  ['Growl / GNTP', [
+    ['growl_host', 'Host', 'text'], ['growl_port', 'Port', 'number', { min: 1, max: 65535 }],
+    ['growl_password', 'Password', 'secret', { hint: 'Write-only. Leave empty to keep the current value.' }],
+    ['growl_app_name', 'Application name', 'text'], ['icon_path', 'Icon path', 'text'],
+  ]],
+  ['Web dashboard', [
+    ['web_enabled', 'Enable web dashboard', 'bool', { restart: true }],
+    ['web_host', 'Bind address', 'text', { restart: true, hint: '127.0.0.1 = this machine only. 0.0.0.0 exposes it to your network — put it behind HTTPS.' }],
+    ['web_port', 'Port', 'number', { min: 1, max: 65535, restart: true }], ['web_username', 'Username', 'text'],
+    ['web_session_ttl', 'Session lifetime (s)', 'number', { min: 60 }], ['web_history_interval', 'History interval (s)', 'number', { min: 1, max: 3600, hint: 'How often a sample is stored.' }],
+    ['web_retention_days', 'Retention (days)', 'number', { min: 1, max: 3650 }], ['web_db_path', 'Database file', 'text', { restart: true }],
+    ['web_metrics_token', 'Prometheus token', 'secret', { hint: 'Bearer token for GET /metrics. Empty = keep current; use Clear to disable.' }],
+  ]],
+];
+
+PAGES.settings = (root) => {
+  root.innerHTML = '<div class="empty">Loading configuration…</div>';
+  let info = null; const clear = new Set();
+  const render = () => {
+    const c = info.config, ov = info.overrides || {};
+    const ovs = Object.entries(ov).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => `${k}=${v}`);
+    const field = ([key, label, type, o = {}]) => {
+      const id = 'f-' + key, hint = o.hint ? `<div class="hint">${esc(o.hint)}</div>` : '';
+      const tag = o.restart ? ' <span class="badge" title="Applied after restart">restart</span>' : '';
+      if (type === 'bool') return `<div class="field"><label class="switch" for="${id}"><span>${esc(label)}${tag}</span><input type="checkbox" id="${id}" ${c[key] ? 'checked' : ''}></label>${hint}</div>`;
+      if (type === 'secret') { const isSet = key === 'growl_password' ? info.growl_password_set : info.metrics_token_set; return `<div class="field"><label for="${id}">${esc(label)}</label><div style="display:flex;gap:8px"><input class="input" id="${id}" type="password" autocomplete="new-password" placeholder="${isSet ? '•••••••• (unchanged)' : 'not set'}"><button class="btn" type="button" data-clear="${key}">Clear</button></div>${hint}</div>`; }
+      return `<div class="field"><label for="${id}">${esc(label)}${tag}</label><input class="input" id="${id}" type="${type}" value="${esc(c[key])}" ${o.min != null ? `min="${o.min}"` : ''} ${o.max != null ? `max="${o.max}"` : ''} ${o.step ? `step="${o.step}"` : ''}>${hint}</div>`;
+    };
+    root.innerHTML = `
+    ${ovs.length ? `<div class="notice warn">Command-line flags are active for this run (${esc(ovs.join(', '))}); they take precedence over the terminal display settings below.</div>` : ''}
+    <div class="notice">Changes are written to <span class="mono">${esc(info.path)}</span> and applied immediately (hot reload). Editing the file by hand works too.</div>
+    <form id="cfg-form">${SCHEMA.map(([title, fields]) => `<section class="card form-sec"><h2>${title}</h2><div class="form-grid">${fields.map(field).join('')}</div></section>`).join('')}
+    <div class="sticky-save"><button class="btn primary" type="submit" id="cfg-save">Save &amp; apply</button><button class="btn" type="button" id="cfg-reload">Reload from file</button><button class="btn" type="button" id="cfg-test">${icon('bell')} Test Growl</button><span class="spacer"></span><button class="btn danger" type="button" id="cfg-clear">Clear history…</button></div></form>`;
+    $$('[data-clear]', root).forEach((b) => { b.onclick = () => { const el = $('#f-' + b.dataset.clear); clear.add(b.dataset.clear); el.placeholder = 'will be cleared on save'; el.value = ''; toast('Will be cleared when you save'); }; });
+    $('#cfg-form').onsubmit = save;
+    $('#cfg-reload').onclick = async () => { try { info = await api('/api/config/reload', { method: 'POST' }); clear.clear(); render(); toast('Reloaded from file', 'ok'); } catch (e) { toast(e.message, 'err'); } };
+    $('#cfg-test').onclick = async () => { try { await api('/api/notify/test', { method: 'POST' }); toast('Test requested — check Events for the result', 'ok'); } catch (e) { toast(e.message, 'err'); } };
+    $('#cfg-clear').onclick = async () => { if (await confirmBox('Clear all history?', 'This permanently deletes every stored sample and event.', 'Delete')) { try { await api('/api/history/clear', { method: 'POST' }); toast('History cleared', 'ok'); } catch (e) { toast(e.message, 'err'); } } };
+  };
+  const save = async (e) => {
+    e.preventDefault(); const dto = {};
+    for (const [, fields] of SCHEMA) for (const [key, , type] of fields) {
+      const el = $('#f-' + key); if (!el) continue;
+      if (type === 'bool') dto[key] = el.checked;
+      else if (type === 'number') dto[key] = Number(el.value);
+      else if (type === 'secret') dto[key] = clear.has(key) ? '' : (el.value !== '' ? el.value : null);
+      else dto[key] = el.value;
+    }
+    const b = $('#cfg-save'); b.disabled = true;
+    try {
+      const r = await api('/api/config', { method: 'PUT', body: dto }); info = r; clear.clear(); render();
+      toast(r.restart_required ? 'Saved. Web host/port/database changes need a restart.' : 'Saved and applied', 'ok');
+    } catch (x) { toast(x.message, 'err'); } finally { const nb = $('#cfg-save'); if (nb) nb.disabled = false; }
+  };
+  api('/api/config').then((r) => { info = r; render(); }).catch((e) => { root.innerHTML = `<div class="empty">${esc(e.message)}</div>`; });
+};
+
+/* Account */
+PAGES.account = (root) => {
+  root.innerHTML = `
+  <div class="grid g-2">
+    <section class="card"><h2>Change password</h2>
+      <form id="pw-form" autocomplete="off">
+        <div class="field" style="margin-bottom:12px"><label for="pw0">Current password</label><input class="input" id="pw0" type="password" autocomplete="current-password" required></div>
+        <div class="field" style="margin-bottom:12px"><label for="pw1">New password</label><input class="input" id="pw1" type="password" autocomplete="new-password" minlength="8" required><div class="hint">At least 8 characters. Other sessions are signed out.</div></div>
+        <div class="field" style="margin-bottom:16px"><label for="pw2">Repeat new password</label><input class="input" id="pw2" type="password" autocomplete="new-password" minlength="8" required></div>
+        <button class="btn primary" type="submit">Update password</button><div class="err" id="pw-err"></div>
+      </form></section>
+    <section class="card"><h2>Session</h2>
+      <div class="kv"><div><div class="k">Signed in as</div><div class="v">${esc(S.me ? S.me.user : '')}</div></div><div><div class="k">Version</div><div class="v">${esc(S.me ? S.me.version : '')}</div></div></div>
+      <div class="actions"><button class="btn" id="a-logout">${icon('out')} Sign out</button></div>
+      <p class="muted" style="margin-top:18px">The password is stored as an Argon2id hash in the config file. You can also set it from a terminal with <span class="mono">memory-monitor --set-password</span>.</p>
+    </section>
+  </div>`;
+  $('#a-logout').onclick = () => $('#logout-btn').click();
+  $('#pw-form').onsubmit = async (e) => {
+    e.preventDefault(); const er = $('#pw-err'); er.textContent = '';
+    if ($('#pw1').value !== $('#pw2').value) { er.textContent = 'New passwords do not match'; return; }
+    try { await api('/api/password', { method: 'POST', body: { current: $('#pw0').value, new: $('#pw1').value } }); toast('Password updated', 'ok'); e.target.reset(); } catch (x) { er.textContent = x.message; }
+  };
+};
+
+applyThemeButtons(); buildNav();
+(async function boot() {
+  try { showApp(await api('/api/me', { noAuthRedirect: true })); } catch (e) { showLogin(); }
+})();
+</script>
+</body>
+</html>

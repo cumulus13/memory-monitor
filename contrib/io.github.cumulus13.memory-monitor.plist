@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- /Library/LaunchDaemons/io.github.cumulus13.memory-monitor.plist  (runs as root so `purge` works)
+     sudo launchctl bootstrap system /Library/LaunchDaemons/io.github.cumulus13.memory-monitor.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>io.github.cumulus13.memory-monitor</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/memory-monitor</string>
+    <string>--config</string>
+    <string>/Library/Application Support/memory-monitor/config.ini</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/var/log/memory-monitor.log</string>
+  <key>StandardErrorPath</key><string>/var/log/memory-monitor.log</string>
+</dict>
+</plist>

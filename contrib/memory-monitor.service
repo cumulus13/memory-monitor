@@ -1,0 +1,24 @@
+# /etc/systemd/system/memory-monitor.service
+# Root is required for the full cleanup (drop_caches). The dashboard stays on 127.0.0.1;
+# put a TLS reverse proxy in front of it if you need remote access (see docs/deployment.md).
+[Unit]
+Description=Memory Monitor & Auto-Cleaner
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/memory-monitor --config /etc/memory-monitor/config.ini
+Restart=on-failure
+RestartSec=5
+# Creates /etc/memory-monitor and /var/lib/memory-monitor and keeps them writable.
+ConfigurationDirectory=memory-monitor
+StateDirectory=memory-monitor
+# Hardening that does not interfere with cache dropping:
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

@@ -8,7 +8,6 @@
 
 use std::path::Path;
 use std::process::Command;
-use termcolor::{Color, ColorChoice, ColorSpec, StandardStream, WriteColor};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared result type
@@ -16,6 +15,14 @@ use termcolor::{Color, ColorChoice, ColorSpec, StandardStream, WriteColor};
 pub struct CleanResult {
     pub success: bool,
     pub method: &'static str,
+    pub detail: String,
+}
+
+/// Outcome of a cleanup run, ready to be logged / stored / displayed.
+#[derive(Debug, Clone)]
+pub struct CleanOutcome {
+    pub success: bool,
+    pub method: String,
     pub detail: String,
 }
 
@@ -98,9 +105,8 @@ mod platform {
             if pid == 0 {
                 continue;
             }
-            let handle = unsafe {
-                OpenProcess(PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, 0, pid)
-            };
+            let handle =
+                unsafe { OpenProcess(PROCESS_SET_QUOTA | PROCESS_QUERY_INFORMATION, 0, pid) };
             if handle == 0 || handle == INVALID_HANDLE_VALUE {
                 skipped += 1;
                 continue;
@@ -297,10 +303,11 @@ mod platform {
 ///
 /// - If `cleanmem_path` points to an existing executable → run it (legacy mode).
 /// - Otherwise → invoke the built-in native OS strategy:
-///     - **Windows**: EmptyWorkingSet (all processes) → flush Modified list →
-///                    purge Standby list via `NtSetSystemInformation`.
+///     - **Windows**: EmptyWorkingSet, flush Modified list, purge Standby list.
 ///     - **Linux**:   `sync` + `echo 3 > /proc/sys/vm/drop_caches` (root).
 ///     - **macOS**:   `/usr/bin/purge` (root) + `malloc_trim`.
+///
+/// The cleaner never writes to the terminal; the caller reports the outcome.
 pub struct MemoryCleaner {
     cleanmem_path: String,
 }
@@ -312,121 +319,78 @@ impl MemoryCleaner {
         }
     }
 
-    /// Run memory cleanup. Returns `true` on full success, `false` on partial
-    /// success or failure (with printed diagnostics).
-    pub fn clean(&self) -> bool {
-        let mut stdout = StandardStream::stdout(ColorChoice::Always);
+    pub fn uses_external(&self) -> bool {
+        !self.cleanmem_path.is_empty() && Path::new(&self.cleanmem_path).exists()
+    }
 
-        let use_external = !self.cleanmem_path.is_empty()
-            && Path::new(&self.cleanmem_path).exists();
-
-        if use_external {
-            return self.run_external(&mut stdout);
+    /// Run memory cleanup.
+    pub fn clean(&self) -> CleanOutcome {
+        if self.uses_external() {
+            return self.run_external();
         }
-
-        // Tell the user what we're doing and why
+        let mut out = Self::run_native();
         if !self.cleanmem_path.is_empty() {
-            stdout
-                .set_color(ColorSpec::new().set_fg(Some(Color::Yellow)))
-                .ok();
-            println!(
-                "⚠️  '{}' not found — switching to native OS memory cleaner.",
-                self.cleanmem_path
+            out.detail = format!(
+                "'{}' not found, used native cleaner. {}",
+                self.cleanmem_path, out.detail
             );
-            stdout.reset().ok();
-        } else {
-            stdout
-                .set_color(ColorSpec::new().set_fg(Some(Color::Cyan)))
-                .ok();
-            println!("🧠 cleanmem_path not configured — using native OS memory cleaner.");
-            stdout.reset().ok();
         }
-
-        self.run_native(&mut stdout)
+        out
     }
 
-    // ── external tool (unchanged legacy behaviour) ────────────────────────
-    fn run_external(&self, stdout: &mut StandardStream) -> bool {
-        stdout
-            .set_color(ColorSpec::new().set_fg(Some(Color::Yellow)))
-            .ok();
-        println!("🧹 Running {}...", self.cleanmem_path);
-        stdout.reset().ok();
-
+    fn run_external(&self) -> CleanOutcome {
         match Command::new(&self.cleanmem_path).output() {
-            Ok(output) => {
-                if output.status.success() {
-                    stdout
-                        .set_color(ColorSpec::new().set_fg(Some(Color::Green)))
-                        .ok();
-                    println!("✅ External cleaner executed successfully");
-                    stdout.reset().ok();
-                    true
-                } else {
-                    stdout
-                        .set_color(ColorSpec::new().set_fg(Some(Color::Red)))
-                        .ok();
-                    println!(
-                        "❌ External cleaner error: {}",
-                        String::from_utf8_lossy(&output.stderr)
-                    );
-                    stdout.reset().ok();
-                    false
-                }
-            }
-            Err(e) => {
-                stdout
-                    .set_color(ColorSpec::new().set_fg(Some(Color::Red)))
-                    .ok();
-                println!("❌ Unexpected error running external cleaner: {}", e);
-                stdout.reset().ok();
-                false
-            }
+            Ok(output) if output.status.success() => CleanOutcome {
+                success: true,
+                method: format!("external: {}", self.cleanmem_path),
+                detail: "External cleaner executed successfully".to_string(),
+            },
+            Ok(output) => CleanOutcome {
+                success: false,
+                method: format!("external: {}", self.cleanmem_path),
+                detail: format!(
+                    "External cleaner error: {}",
+                    String::from_utf8_lossy(&output.stderr).trim()
+                ),
+            },
+            Err(e) => CleanOutcome {
+                success: false,
+                method: format!("external: {}", self.cleanmem_path),
+                detail: format!("Unexpected error running external cleaner: {}", e),
+            },
         }
     }
 
-    // ── native OS path ─────────────────────────────────────────────────────
-    fn run_native(&self, stdout: &mut StandardStream) -> bool {
-        stdout
-            .set_color(ColorSpec::new().set_fg(Some(Color::Cyan)))
-            .ok();
-        println!("🔧 Running native memory cleanup…");
-        stdout.reset().ok();
-
-        let result = platform::clean_memory();
-
-        if result.success {
-            stdout
-                .set_color(ColorSpec::new().set_fg(Some(Color::Green)))
-                .ok();
-            println!("✅ Native cleanup succeeded");
-            println!("   Method : {}", result.method);
-            println!("   Detail : {}", result.detail);
-        } else {
-            stdout
-                .set_color(ColorSpec::new().set_fg(Some(Color::Yellow)))
-                .ok();
-            println!("⚠️  Native cleanup partial / limited");
-            println!("   Method : {}", result.method);
-            println!("   Detail : {}", result.detail);
-
-            self.print_privilege_tip(stdout);
+    fn run_native() -> CleanOutcome {
+        let r = platform::clean_memory();
+        let mut detail = r.detail;
+        if !r.success {
+            detail.push(' ');
+            detail.push_str(Self::privilege_tip());
         }
-
-        stdout.reset().ok();
-        result.success
+        CleanOutcome {
+            success: r.success,
+            method: r.method.to_string(),
+            detail,
+        }
     }
 
-    fn print_privilege_tip(&self, stdout: &mut StandardStream) {
-        stdout
-            .set_color(ColorSpec::new().set_fg(Some(Color::Yellow)))
-            .ok();
+    fn privilege_tip() -> &'static str {
         #[cfg(target_os = "windows")]
-        println!("💡 Tip: Run memory-monitor as Administrator for full effect.");
+        {
+            "Tip: run memory-monitor as Administrator for full effect."
+        }
         #[cfg(target_os = "linux")]
-        println!("💡 Tip: Run with `sudo memory-monitor` for full cache-drop effect.");
+        {
+            "Tip: run with `sudo memory-monitor` for full cache-drop effect."
+        }
         #[cfg(target_os = "macos")]
-        println!("💡 Tip: Run with `sudo memory-monitor` so `purge` can flush the disk cache.");
-        stdout.reset().ok();
+        {
+            "Tip: run with `sudo memory-monitor` so `purge` can flush the disk cache."
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+        {
+            ""
+        }
     }
 }

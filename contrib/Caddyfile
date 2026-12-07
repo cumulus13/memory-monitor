@@ -1,0 +1,7 @@
+# Automatic HTTPS in front of the dashboard. Replace the host name.
+monitor.example.com {
+	reverse_proxy 127.0.0.1:8787 {
+		# Server-sent events must not be buffered.
+		flush_interval -1
+	}
+}
