@@ -204,7 +204,11 @@ mod platform {
     }
 
     fn malloc_trim_self() {
-        unsafe { libc::malloc_trim(0) };
+        // glibc only: musl has no malloc_trim, so this is a no-op there.
+        #[cfg(target_env = "gnu")]
+        unsafe {
+            libc::malloc_trim(0);
+        }
     }
 
     pub fn clean_memory() -> super::CleanResult {
@@ -240,10 +244,9 @@ mod platform {
 //            Apple's built-in tool that flushes the disk buffer cache.
 //            Lives at /usr/bin/purge; effective but requires root/sudo.
 //
-//  Fallback — malloc_trim(0):
-//            Same glibc-compatible call; on macOS this maps to
-//            malloc_zone_pressure_relief(NULL, 0) via libSystem, which asks all
-//            registered malloc zones to return free pages to the kernel.
+//  Fallback — malloc_zone_pressure_relief(NULL, 0):
+//            Exported by libSystem; asks all registered malloc zones to return
+//            free pages to the kernel. (glibc's malloc_trim does not exist here.)
 //
 #[cfg(target_os = "macos")]
 mod platform {
@@ -254,10 +257,17 @@ mod platform {
             .unwrap_or(false)
     }
 
+    // `malloc_trim` is glibc-only and does not exist on macOS; libSystem exports
+    // `malloc_zone_pressure_relief` instead. A NULL zone means "all zones".
+    unsafe extern "C" {
+        fn malloc_zone_pressure_relief(zone: *mut std::ffi::c_void, goal: usize) -> usize;
+    }
+
     fn malloc_trim_self() {
-        // malloc_trim is available on macOS via libSystem (maps to
-        // malloc_zone_pressure_relief internally).
-        unsafe { libc::malloc_trim(0) };
+        // SAFETY: NULL zone + goal 0 is the documented "relieve every zone" call.
+        unsafe {
+            malloc_zone_pressure_relief(std::ptr::null_mut(), 0);
+        }
     }
 
     pub fn clean_memory() -> super::CleanResult {
@@ -272,7 +282,7 @@ mod platform {
         } else {
             super::CleanResult {
                 success: false,
-                method: "macOS limited (malloc_trim only — sudo required for purge)",
+                method: "macOS limited (malloc zone relief only — sudo required for purge)",
                 detail: "/usr/bin/purge requires root. malloc zone pressure-relief applied. \
                          Run with sudo for full disk-cache flush."
                     .to_string(),

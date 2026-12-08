@@ -185,7 +185,7 @@ A three-stage pipeline that replicates what tools like CleanMem, RAMMap, and Pro
 | Stage | Method | Effect | Requires |
 |-------|--------|--------|----------|
 | 1 | `/usr/bin/purge` | Flushes the disk buffer cache (Apple's built-in tool) | root |
-| Fallback | `malloc_trim(0)` → `malloc_zone_pressure_relief` | Asks all malloc zones to return free pages to the kernel | Any user |
+| Fallback | `malloc_zone_pressure_relief(NULL, 0)` | Asks all malloc zones to return free pages to the kernel | Any user |
 
 > **Tip:** Run with `sudo memory-monitor` so `purge` can flush the disk cache.
 
@@ -245,7 +245,7 @@ start /B memory-monitor
 |----------|------------------|----------------------|
 | Windows | Standard user (Stage 1 only) | Administrator |
 | Linux | Any user (malloc_trim only) | root / CAP_SYS_ADMIN |
-| macOS | Any user (malloc_trim only) | root (sudo) |
+| macOS | Any user (malloc zone relief only) | root (sudo) |
 
 No external tools are required on any platform. `cleanmem.exe` remains supported for Windows users who already have it, but is fully optional.
 
@@ -329,7 +329,7 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 - **Multi-platform native memory cleanup** — no external tools required
 - Windows: `EmptyWorkingSet` + `NtSetSystemInformation` (MemoryFlushModifiedList + MemoryPurgeStandbyList) via psapi/ntdll
 - Linux: `sync(2)` + `/proc/sys/vm/drop_caches=3` + `malloc_trim` fallback
-- macOS: `/usr/bin/purge` + `malloc_trim`/`malloc_zone_pressure_relief` fallback
+- macOS: `/usr/bin/purge` + `malloc_zone_pressure_relief` fallback
 - Auto-fallback: if `cleanmem_path` is unset or binary not found, native engine activates automatically
 - `cleanmem_path` remains fully supported for legacy compatibility
 - Added `libc` (Linux/macOS) and `windows-sys` (Windows) platform dependencies

@@ -14,8 +14,8 @@ No configuration change is needed when you move a config between platforms.
 | OS | Steps | Needs |
 |----|-------|-------|
 | **Windows** | 1) `EmptyWorkingSet` on every accessible process 2) flush the Modified page list 3) purge the Standby list (`NtSetSystemInformation`) | Step 1: any user. Steps 2–3: **Administrator** |
-| **Linux** | 1) `sync(2)` 2) `echo 3 > /proc/sys/vm/drop_caches` (page cache, dentries, inodes — only clean pages are dropped) 3) fallback `malloc_trim(0)` | Step 2: root / `CAP_SYS_ADMIN` |
-| **macOS** | 1) `/usr/bin/purge` 2) fallback `malloc_trim` / `malloc_zone_pressure_relief` | `purge`: root |
+| **Linux** | 1) `sync(2)` 2) `echo 3 > /proc/sys/vm/drop_caches` (page cache, dentries, inodes — only clean pages are dropped) 3) `malloc_trim(0)` on glibc (always run, also without root) | Step 2: root / `CAP_SYS_ADMIN` |
+| **macOS** | 1) `/usr/bin/purge` 2) `malloc_zone_pressure_relief` (always run, also without root) | `purge`: root |
 
 Without the elevated privilege the cleanup still runs the unprivileged steps and reports a *partial* result with a tip (visible in the activity log and Events).
 
