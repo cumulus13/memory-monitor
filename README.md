@@ -23,6 +23,27 @@ A high-performance memory monitoring daemon with automatic cleanup and Growl/GNT
 - 🚀 **Minimal Footprint** — Written in Rust for optimal performance
 - 🔒 **Production Ready** — Error handling, graceful shutdown, and comprehensive logging
 
+
+<table align="center">
+  <tr>
+    <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/000.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/000.png" width="250" alt="Screenshot 0"></a></td>
+    <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/007.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/007.png" width="250" alt="Screenshot 7"></a></td>
+  </tr>
+  <tr colspan='2'>
+    <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/001.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/001.png" width="250" alt="Screenshot 1"></a></td>
+  </tr>
+  <tr>
+    <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/003.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/003.png" width="250" alt="Screenshot 3"></a></td>
+    <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/004.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/004.png" width="250" alt="Screenshot 4"></a></td>
+  </tr>
+  <tr>
+    <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/005.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/005.png" width="500" alt="Screenshot 5"></a></td>
+  </tr>
+  <tr>
+    <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/006.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/006.png" width="500" alt="Screenshot 6"></a></td>
+  </tr>
+</table>
+
 ## 📚 Documentation
 
 Full documentation lives in [`docs/`](docs/README.md): [installation](docs/installation.md), [getting started](docs/getting-started.md), [configuration reference](docs/configuration.md), [CLI](docs/cli.md), [terminal UI](docs/terminal-ui.md), [web dashboard](docs/web-dashboard.md), [HTTP API](docs/api.md), [cleanup engine](docs/cleanup-engine.md), [notifications](docs/notifications.md), [deployment](docs/deployment.md), [security](docs/security.md), [architecture](docs/architecture.md), [troubleshooting](docs/troubleshooting.md) and [development](docs/development.md).
@@ -316,6 +337,9 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 - [ ] Docker support
 
 ## ⚡ Changelog
+
+### v0.2.5
+- **add metric for musl**
 
 ### v0.2.0
 - **Smooth refresh**: frames are composed in memory and overwritten in place (no full-screen clear per tick); sub-character gauge, live graph, separate `refresh_interval_ms`; cleanup runs on a worker thread so the UI never freezes; terminal restored on Ctrl+C / SIGTERM
