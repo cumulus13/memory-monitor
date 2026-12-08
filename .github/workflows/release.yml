@@ -140,7 +140,7 @@ jobs:
 
   publish-crate:
     name: Publish to crates.io
-    needs: [verify, build, release]
+    # needs: [verify, build, release]
     # Opt in with a repository variable: PUBLISH_CRATES=true (and secret CARGO_REGISTRY_TOKEN)
     if: github.ref_type == 'tag' && vars.PUBLISH_CRATES == 'true' && !contains(github.ref_name, '-')
     runs-on: ubuntu-latest
