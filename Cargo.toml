@@ -1,6 +1,6 @@
 [package]
 name = "memory-monitor"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2021"
 description = "A memory monitor and auto-cleaner with smooth TUI, Growl/GNTP notifications and a web management dashboard"
 license = "MIT"

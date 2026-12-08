@@ -29,7 +29,7 @@ A high-performance memory monitoring daemon with automatic cleanup and Growl/GNT
     <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/000.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/000.png" width="250" alt="Screenshot 0"></a></td>
     <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/007.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/007.png" width="250" alt="Screenshot 7"></a></td>
   </tr>
-  <tr colspan='2'>
+  <tr>
     <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/001.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/001.png" width="250" alt="Screenshot 1"></a></td>
   </tr>
   <tr>
@@ -38,8 +38,6 @@ A high-performance memory monitoring daemon with automatic cleanup and Growl/GNT
   </tr>
   <tr>
     <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/005.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/005.png" width="500" alt="Screenshot 5"></a></td>
-  </tr>
-  <tr>
     <td><a href="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/006.png" target="_blank"><img src="https://raw.githubusercontent.com/licface15/images/refs/heads/main/memory-monitor/006.png" width="500" alt="Screenshot 6"></a></td>
   </tr>
 </table>
