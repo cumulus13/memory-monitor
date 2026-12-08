@@ -6,6 +6,7 @@
 [![Rust](https://img.shields.io/badge/rust-1.89%2B-blue.svg)](https://www.rust-lang.org/)
 [![CI](https://github.com/cumulus13/memory-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/cumulus13/memory-monitor/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/cumulus13/memory-monitor?logo=github&logoColor=white)](https://github.com/cumulus13/memory-monitor/releases)
+[![Release Workflow](https://img.shields.io/github/actions/workflow/status/cumulus13/memory-monitor/release.yml?logo=github&label=release)](https://github.com/cumulus13/memory-monitor/actions/workflows/release.yml)
 
 A high-performance memory monitoring daemon with automatic cleanup and Growl/GNTP notification support. Written in Rust for maximum reliability and minimal resource usage.
 
