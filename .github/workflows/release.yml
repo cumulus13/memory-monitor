@@ -45,6 +45,9 @@ jobs:
         include:
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-24.04, ext: tar.gz }
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm, ext: tar.gz }
+          # Static musl builds: run on Alpine and any distro regardless of glibc version.
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-24.04, ext: tar.gz, musl: true }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm, ext: tar.gz, musl: true }
           - { target: x86_64-pc-windows-msvc, os: windows-latest, ext: zip }
           - { target: aarch64-apple-darwin, os: macos-15, ext: tar.gz }
           - { target: x86_64-apple-darwin, os: macos-15-intel, ext: tar.gz }
@@ -53,6 +56,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - name: Install musl toolchain
+        if: matrix.musl
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
       - uses: Swatinem/rust-cache@v2
         with:
           key: release-${{ matrix.target }}
@@ -90,6 +96,10 @@ jobs:
           exe="target/${TARGET}/release/${BIN}"; [[ "$TARGET" == *windows* ]] && exe="$exe.exe"
           "$exe" --version
           "$exe" --help >/dev/null
+          if [[ "$TARGET" == *-musl ]]; then
+            file "$exe"
+            file "$exe" | grep -Eq 'statically linked|static-pie linked'
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.target }}
@@ -138,6 +148,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - name: Publish
-        run: cargo publish
+        run: cargo publish --allow-dirty
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}

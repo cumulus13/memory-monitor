@@ -83,7 +83,29 @@ jobs:
       - name: Test
         run: cargo test --all-targets
       - name: Doc tests
-        run: cargo test --doc
+        run: cargo test --doc 
+
+  musl:
+    name: Build (musl, ${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install musl toolchain
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: musl-${{ matrix.target }}
+      - name: Test (static musl binary)
+        run: cargo test --locked --lib --tests --target ${{ matrix.target }}
 
   msrv:
     name: MSRV (1.89)
@@ -97,7 +119,7 @@ jobs:
   ci-ok:
     name: CI passed
     if: always()
-    needs: [lint, web, test, msrv]
+    needs: [lint, web, test, musl, msrv]
     runs-on: ubuntu-latest
     steps:
       - name: Verify all required jobs succeeded
