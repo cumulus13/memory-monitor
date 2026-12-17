@@ -2,9 +2,14 @@
 
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.11]
 
-### [0.2.4]
+### Added
+- Author footer (name, email, repository link) on the dashboard and login page.
+- Static **musl** release builds (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`) that run on Alpine and other musl systems; musl build/test job in CI.
+- `memory-monitor set-password` is accepted as a shortcut for `--set-password`.
+
+### [0.2.10]
 - macOS build failed: `libc::malloc_trim` is glibc-only. macOS now calls `malloc_zone_pressure_relief` (libSystem); on Linux `malloc_trim` is compiled only for glibc targets.
 
 ## [0.2.1]
@@ -51,7 +56,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ## [0.1.0] – [0.1.3]
 - Initial releases: memory monitoring, threshold-based cleanup with an external tool, Growl/GNTP notifications, colour terminal output.
 
-[0.2.4]: https://github.com/cumulus13/memory-monitor/compare/v0.2.4...HEAD
+[0.2.11]: https://github.com/cumulus13/memory-monitor/compare/v0.2.4...HEAD
 [0.2.2]: https://github.com/cumulus13/memory-monitor/releases/tag/v0.2.2
 [0.2.1]: https://github.com/cumulus13/memory-monitor/releases/tag/v0.2.1
 [0.2.0]: https://github.com/cumulus13/memory-monitor/releases/tag/v0.2.0

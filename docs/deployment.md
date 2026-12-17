@@ -28,6 +28,28 @@ journalctl -u memory-monitor -f
 
 The unit runs as root so `drop_caches` works. If you do not need the cache drop you can run it as an unprivileged user (add `User=`/`Group=` and make the config and state directories writable by that user); cleanups then only trim the monitor's own heap.
 
+### Alpine Linux (OpenRC)
+
+Use the `-musl` archive. Create `/etc/init.d/memory-monitor`:
+
+```sh
+#!/sbin/openrc-run
+name="memory-monitor"
+command="/usr/local/bin/memory-monitor"
+command_args="--config /etc/memory-monitor/config.ini"
+command_background=true
+pidfile="/run/${RC_SVCNAME}.pid"
+output_log="/var/log/memory-monitor.log"
+error_log="/var/log/memory-monitor.log"
+depend() { need net; }
+```
+
+```sh
+chmod +x /etc/init.d/memory-monitor
+memory-monitor -c /etc/memory-monitor/config.ini --set-password
+rc-update add memory-monitor default && rc-service memory-monitor start
+```
+
 ## macOS (launchd)
 
 ```bash

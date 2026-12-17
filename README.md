@@ -51,7 +51,7 @@ Full documentation lives in [`docs/`](docs/README.md): [installation](docs/insta
 
 ### Prebuilt binaries
 
-Download the archive for your platform (Linux x64/arm64, Windows x64, macOS Apple Silicon/Intel) from the [Releases](https://github.com/cumulus13/memory-monitor/releases) page and verify it with `SHA256SUMS`.
+Download the archive for your platform (Linux x64/arm64 glibc or static musl — use musl on Alpine —, Windows x64, macOS Apple Silicon/Intel) from the [Releases](https://github.com/cumulus13/memory-monitor/releases) page and verify it with `SHA256SUMS`.
 
 ### From Crates.io
 

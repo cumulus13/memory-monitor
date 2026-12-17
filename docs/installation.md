@@ -8,6 +8,8 @@ Every [GitHub release](https://github.com/cumulus13/memory-monitor/releases) con
 |----------|---------|
 | Linux x86_64 | `memory-monitor-<version>-x86_64-unknown-linux-gnu.tar.gz` |
 | Linux arm64 | `memory-monitor-<version>-aarch64-unknown-linux-gnu.tar.gz` |
+| Linux x86_64, **static (musl)** | `memory-monitor-<version>-x86_64-unknown-linux-musl.tar.gz` |
+| Linux arm64, **static (musl)** | `memory-monitor-<version>-aarch64-unknown-linux-musl.tar.gz` |
 | Windows x86_64 | `memory-monitor-<version>-x86_64-pc-windows-msvc.zip` |
 | macOS Apple Silicon | `memory-monitor-<version>-aarch64-apple-darwin.tar.gz` |
 | macOS Intel | `memory-monitor-<version>-x86_64-apple-darwin.tar.gz` |
@@ -23,6 +25,13 @@ shasum -a 256 -c SHA256SUMS --ignore-missing      # macOS
 ```powershell
 Get-FileHash .\memory-monitor-*.zip -Algorithm SHA256   # compare with SHA256SUMS
 ```
+
+### Which Linux build?
+
+- **Debian, Ubuntu, Fedora, Arch, …** (glibc): the `-gnu` archive.
+- **Alpine, or any other musl-based distro, containers, or very old glibc**: use the `-musl` archive. It is fully static and has no runtime dependencies.
+
+Using the `-gnu` build on Alpine fails with errors such as `Error relocating …: __res_init: symbol not found` / `fcntl64: symbol not found`. Switch to the `-musl` archive (or install `gcompat`, which is a less reliable workaround).
 
 ### Linux / macOS
 

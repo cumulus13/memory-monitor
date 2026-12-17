@@ -25,7 +25,7 @@ The web smoke test (`tests/web_smoke.rs`) starts the real server on a free port 
 `web/index.html` is a single file embedded with `include_str!`. Rebuild (`cargo run`) to see changes. Rules enforced by CI:
 
 - the inline script must parse (`node --check`),
-- no external resources (`src="http…"` / `href="http…"` are rejected) — the CSP only allows same-origin,
+- no externally loaded resources (`src="http…"`, `<link href="http…">`, `url(http…)`, `@import` are rejected) — the CSP only allows same-origin; plain `<a href>` links are fine,
 - escape every server-provided string with `esc()` before putting it in `innerHTML`.
 
 Handy trick for a quick manual run without a password prompt: `memory-monitor -c ./dev.ini --set-password devpassword`.
@@ -49,7 +49,7 @@ scripts/        Release helper scripts
 |----------|----------|------|
 | `ci.yml` | push, PR | rustfmt, clippy (`-D warnings`), rustdoc (`-D warnings`), web UI sanity, tests on **Linux x64/arm64, Windows, macOS arm64 and macOS Intel**, MSRV 1.89 check |
 | `security.yml` | weekly, `Cargo.*` changes | `cargo audit` |
-| `release.yml` | tag `vX.Y.Z`, manual | builds release archives for five targets, publishes a GitHub release, optionally publishes to crates.io |
+| `release.yml` | tag `vX.Y.Z`, manual | builds release archives for seven targets (incl. static musl), publishes a GitHub release, optionally publishes to crates.io |
 | Dependabot | weekly | updates Actions and Cargo dependencies (grouped) |
 
 Runner notes: the Intel macOS job uses **`macos-15-intel`** (the old `macos-13` image has been retired by GitHub) and Apple Silicon uses `macos-latest` / `macos-15`. GitHub has announced the end of Intel macOS runners after the macOS 15 image is retired (Fall 2027); when that happens, drop the `x86_64-apple-darwin` entries from `ci.yml` and `release.yml` (or cross-compile from Apple Silicon with `--target x86_64-apple-darwin`).

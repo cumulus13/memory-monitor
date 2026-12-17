@@ -81,7 +81,7 @@ fn parse_args() -> Result<Cli, String> {
                         .map_err(|_| "invalid --port")?,
                 )
             }
-            "--set-password" => {
+            "--set-password" | "set-password" => {
                 let pw = match args.peek() {
                     Some(n) if !n.starts_with('-') => args.next(),
                     _ => None,

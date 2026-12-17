@@ -42,6 +42,12 @@
 
 **Registration failed.** Check the GNTP password and that the receiver allows applications from this machine.
 
+## Running the binary
+
+**`Error relocating …: __res_init: symbol not found` / `fcntl64: symbol not found` (Alpine).** You are running the glibc (`-gnu`) build on a musl system. Download the `-musl` archive instead ([Installation](installation.md#which-linux-build)).
+
+**`unknown option: …`.** Options start with two dashes: `memory-monitor --set-password`. (`set-password` without dashes is accepted as a shortcut.)
+
 ## Build
 
 **`linker`/`cc` not found while building.** Install a C toolchain (`build-essential`, Xcode command line tools, or MSVC Build Tools) — the bundled SQLite needs one.
