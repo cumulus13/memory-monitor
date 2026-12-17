@@ -27,7 +27,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time",
 tokio-stream = "0.1"
 axum = "0.7"
 rusqlite = { version = "0.43", features = ["bundled"] }
-argon2 = "0.5"
+argon2 = "0.6"
 rand = "0.8"
 
 # Native OS memory APIs — each is only compiled on its target platform.
